@@ -1,6 +1,7 @@
+import { canFly, FINE_POINTER } from '../device';
 import type { ControlSettings } from '../input';
 import { findMap, MAPS } from '../sim/maps';
-import { controlLabels, MOUSE_NOTE, type ControlLabel } from './controls';
+import { controlLabels, MOUSE_NOTE, NO_MOUSE_NOTE, type ControlLabel } from './controls';
 import { loadBest } from './gameOver';
 import { githubLink } from './github';
 
@@ -46,6 +47,10 @@ export class TitleScreen {
   private readonly mapName = el('span', 'title-map-name');
   private readonly lost = el('p', 'title-lost', 'THE VIRUS HAS TAKEN THE LAND');
   private readonly keys = el('div', 'title-keys');
+  private readonly note = el('span', 'title-mouse-note');
+  private readonly schemeChoice = el('span', 'title-scheme-choice');
+  /** Fly and Race, off where the craft can't be flown. */
+  private readonly flyButtons: HTMLButtonElement[] = [];
   private readonly schemeButtons: { button: HTMLButtonElement; trackpad: boolean }[] = [];
 
   constructor(
@@ -67,8 +72,7 @@ export class TitleScreen {
 
     // The scheme switch: the game is made for a mouse, and says so; a trackpad is the fallback.
     const scheme = el('div', 'title-scheme');
-    scheme.append(el('span', 'title-mouse-note', MOUSE_NOTE));
-    const choice = el('span', 'title-scheme-choice');
+    scheme.append(this.note);
     for (const [label, trackpad] of [['Mouse', false], ['Trackpad', true]] as const) {
       const button = el('button', 'title-scheme-button', label);
       button.addEventListener('click', () => {
@@ -78,9 +82,9 @@ export class TitleScreen {
         this.refresh();
       });
       this.schemeButtons.push({ button, trackpad });
-      choice.append(button);
+      this.schemeChoice.append(button);
     }
-    scheme.append(choice);
+    scheme.append(this.schemeChoice);
 
     const fly = el('button', 'fly', 'FLY ▸');
     fly.addEventListener('click', handlers.onFly);
@@ -96,6 +100,7 @@ export class TitleScreen {
     const race = el('button', 'reset', 'Race');
     race.title = 'Fly a loop of gates round this map against the clock and your ghost';
     race.addEventListener('click', handlers.onRace);
+    this.flyButtons.push(fly, race);
     const buttons = el('div', 'title-buttons');
     buttons.append(fly, race, demo, howTo, settings, guide);
 
@@ -118,6 +123,8 @@ export class TitleScreen {
     const bottom = el('div', 'title-bottom');
     bottom.append(goal, scheme, this.keys, buttons, meta);
     root.append(tag, this.lost, bottom, githubLink('title-github'));
+    // Plugging in a mouse (or taking it away) changes what can be played.
+    matchMedia(FINE_POINTER).addEventListener?.('change', () => this.refresh());
     this.refresh();
   }
 
@@ -147,6 +154,10 @@ export class TitleScreen {
 
   /** Updates the controls, best score and map name, e.g. after a game or a change in the settings. */
   refresh(): void {
+    const flyable = canFly();
+    this.note.textContent = flyable ? MOUSE_NOTE : NO_MOUSE_NOTE;
+    this.schemeChoice.hidden = this.keys.hidden = !flyable;
+    for (const button of this.flyButtons) button.disabled = !flyable;
     this.chips.clear();
     this.keys.replaceChildren(
       ...controlLabels(this.controls).map(({ id, key, label }) => {

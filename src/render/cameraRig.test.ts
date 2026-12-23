@@ -21,6 +21,24 @@ describe('camera rig', () => {
     expect(shakeAt(1, 20)).toBeLessThan(shakeAt(1, 5));
   });
 
+  it('neither shakes, leans nor swoops with reduced motion', () => {
+    const t = Terrain.fromRows([[1, 1], [1, 1]], { i: 0, j: 0, w: 1, h: 1 });
+    const camera = new THREE.PerspectiveCamera();
+    const rig = new CameraRig(camera, { ...DEFAULT_CAMERA }, { calm: true });
+    const craft = spawnCraft(t);
+    craft.status = 'flying';
+    craft.tilt = { x: 1, z: 0 };
+    const pos = { x: 0, y: 3, z: 0 };
+    rig.snap(pos.y);
+    rig.frame(2.3);
+    rig.update(pos, craft, 3, 1 / 60, 1 / 60);
+    const still = camera.position.clone();
+    rig.shake(1);
+    for (let k = 0; k < 10; k++) rig.update(pos, craft, 3, 1 / 60, 1 / 60);
+    expect(camera.position.distanceTo(still)).toBeCloseTo(0);
+    expect(camera.rotation.z).toBeCloseTo(0);
+  });
+
   it('rolls with a sideways tilt, settles after a shake, and holds still while paused', () => {
     const t = Terrain.fromRows([[1, 1], [1, 1]], { i: 0, j: 0, w: 1, h: 1 });
     const camera = new THREE.PerspectiveCamera();

@@ -232,8 +232,14 @@ export class PlayerInput {
 
   requestLock(): void {
     // Browsers can refuse the lock (e.g. right after Esc). Report it as unlocked so the
-    // caller puts its pause screen back instead of leaving a frozen game with no UI.
-    this.target.requestPointerLock().catch(() => this.onLockChange(false));
+    // caller puts its pause screen back instead of leaving a frozen game with no UI. Some have
+    // no pointer lock at all, and older ones return nothing rather than a promise.
+    const refused = () => this.onLockChange(false);
+    try {
+      Promise.resolve(this.target.requestPointerLock()).catch(refused);
+    } catch {
+      refused();
+    }
   }
 
   snapshot(): CraftInput {

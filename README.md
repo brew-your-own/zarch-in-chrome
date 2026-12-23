@@ -38,7 +38,9 @@ Each map has a few **villages**. When the virus reaches a building it starts to 
 
 Each wave is a little harder than the last: enemies move and shoot faster and aim better, up to a cap.
 
-The settings panel, opened from the title screen or by pausing, has the map picker and lets you tune physics, enemies, difficulty, weapons, lives, colours, sound and music. Settings are saved in your browser.
+The settings panel, opened from the title screen or by pausing, has the map picker and lets you tune physics, enemies, difficulty, weapons, lives, colours, sound and music. Settings are saved in your browser. **Reduced motion** (under View) turns off the camera shake, lean and swoop, the bomb flash and blinking text; it starts on if your system asks for reduced motion.
+
+Flying needs a mouse or trackpad, so on a phone or tablet without one you can only watch the demo.
 
 To try things out, pause and use the Debug section: **Jump to wave** clears the enemies and starts any wave, **Invulnerable** means nothing can wreck you, and **Infinite fuel** keeps the tank full. They aren't saved, and a game that uses any of them can't set a record.
 

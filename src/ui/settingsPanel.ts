@@ -11,11 +11,10 @@ import { DEFAULT_ENEMIES } from '../sim/enemies';
 import { DEFAULT_WEAPONS } from '../sim/weapons';
 import { buildMap, MAPS } from '../sim/maps';
 import type { Terrain } from '../sim/terrain';
-import type { Settings } from '../settings';
+import { defaultSettings, type Settings } from '../settings';
 import { controlsHelp } from './controls';
 import { githubLink } from './github';
 import { aboutPage } from './about';
-import { DEFAULT_DISPLAY } from './hud';
 
 const DEG = 180 / Math.PI;
 
@@ -270,6 +269,7 @@ export class SettingsPanel {
     const camera = this.fold('Camera', [
       ...CAMERA_SLIDERS.map((spec) => this.slider(settings.camera, spec)),
       this.toggle(settings.display, 'fps', 'Show FPS', 'The frame rate, at the bottom of the HUD.'),
+      this.toggle(settings.display, 'calm', 'Reduced motion', 'No camera shake, lean or swoop, no bomb flash, no blinking text.'),
     ]);
     camera.append(el('p', 'note', 'Distance and looking down place the camera behind the craft. Terrain drawn shows more land around it, which costs frame rate.'));
     const craft = this.fold('Craft', [
@@ -334,7 +334,7 @@ export class SettingsPanel {
       Object.assign(settings.sound, DEFAULT_SOUND);
       Object.assign(settings.controls, DEFAULT_CONTROLS);
       Object.assign(settings.ship, DEFAULT_SHIP);
-      Object.assign(settings.display, DEFAULT_DISPLAY);
+      Object.assign(settings.display, defaultSettings().display);
       this.refresh();
       handlers.onChange();
     });

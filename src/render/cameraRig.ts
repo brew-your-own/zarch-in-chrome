@@ -82,6 +82,8 @@ export class CameraRig {
   constructor(
     private readonly camera: THREE.PerspectiveCamera,
     private readonly settings: CameraSettings,
+    /** With `calm` set (reduced motion) the camera doesn't shake, lean or swoop. */
+    private readonly display: { calm: boolean } = { calm: false },
   ) {}
 
   /** Jumps straight to the craft, e.g. after a respawn on a new map. */
@@ -98,7 +100,7 @@ export class CameraRig {
    */
   frame(pull: number, now = false): void {
     this.pullTarget = pull;
-    if (now) this.pull = pull;
+    if (now || this.display.calm) this.pull = pull;
   }
 
   /** How much further back (horizontally) than the default the camera stands right now, from `frame` and the settings. */
@@ -114,6 +116,7 @@ export class CameraRig {
 
   /** Adds shake for an explosion of `strength` (0-1) `distance` tiles from the craft. */
   shake(strength: number, distance = 0): void {
+    if (this.display.calm) return;
     this.trauma = Math.min(1, this.trauma + shakeAt(strength, distance) * this.settings.shake);
   }
 
@@ -123,7 +126,7 @@ export class CameraRig {
     this.y += (pos.y - this.y) * follow(FOLLOW_Y);
     const altitude = craft.status === 'crashed' ? this.altitude : Math.max(0, pos.y - groundY);
     this.altitude += (altitude - this.altitude) * follow(ZOOM_RATE);
-    const lean = craft.status === 'flying' ? -craft.tilt.x * LEAN * this.settings.lean : 0;
+    const lean = craft.status === 'flying' && !this.display.calm ? -craft.tilt.x * LEAN * this.settings.lean : 0;
     this.roll += (lean - this.roll) * follow(LEAN_RATE);
     this.pull += (this.pullTarget - this.pull) * follow(FRAME_RATE);
 

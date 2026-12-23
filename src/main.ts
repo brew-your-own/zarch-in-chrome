@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { proximityLevel, SoundEngine } from './audio/sound';
+import { canFly } from './device';
 import { PlayerInput } from './input';
 import { BomberView } from './render/bomberView';
 import { BuildingView } from './render/buildingView';
@@ -30,6 +31,7 @@ import type { Terrain } from './sim/terrain';
 import { buildTitleMap, lettersInfected, type TitleMap } from './sim/titleMap';
 import { FieldGuide } from './ui/fieldGuide';
 import { HowToPlay, howToPlaySeen } from './ui/howToPlay';
+import { Notice } from './ui/notice';
 import { GameOverScreen, recordScore, type GameOverStats, type Unranked } from './ui/gameOver';
 import { ComboMeter } from './ui/comboMeter';
 import { GateView } from './render/gateView';
@@ -152,7 +154,24 @@ let waveTime = 0;
 let splashQuiet = 0;
 const SPLASH_GAP = 0.12;
 
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+const notice = new Notice(document.querySelector<HTMLDivElement>('#notice')!);
+function createRenderer(): THREE.WebGLRenderer {
+  try {
+    return new THREE.WebGLRenderer({ canvas, antialias: true });
+  } catch (error) {
+    notice.show('NO 3D GRAPHICS', 'This game draws with WebGL 2, which this browser can\'t start. Try turning on hardware acceleration in its settings, updating it, or using another browser.');
+    throw error; // nothing below works without it
+  }
+}
+const renderer = createRenderer();
+// The graphics driver can drop the page's context (a crash, or sleep). Three.js sets itself up
+// again if it comes back; until then, pause and say so.
+canvas.addEventListener('webglcontextlost', () => {
+  notice.show('GRAPHICS LOST', 'The browser stopped drawing the game. It may come back in a moment; if not, reload the page. A game in progress is paused.');
+  if (input.locked) document.exitPointerLock();
+  else if (autoplay && live()) pauseDemo();
+});
+canvas.addEventListener('webglcontextrestored', () => notice.hide());
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 const scene = new THREE.Scene();
 scene.add(new THREE.AmbientLight(0xffffff, 1.2));
@@ -161,7 +180,10 @@ sun.position.set(SUN.x, SUN.y, SUN.z);
 scene.add(sun);
 
 const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 100);
-const rig = new CameraRig(camera, settings.camera);
+const rig = new CameraRig(camera, settings.camera, settings.display);
+/** The style sheet's half of reduced motion: no flash, no blinking. */
+const applyCalm = () => document.body.classList.toggle('calm', settings.display.calm);
+applyCalm();
 rig.snap(craft.pos.y);
 
 // Views hold the terrain they draw, so they are rebuilt when the map changes.
@@ -310,6 +332,11 @@ function pauseDemo() {
   autoPaused = true;
   showPanel();
 }
+
+// Esc pauses too, but a phone has no Esc.
+demoBadge.addEventListener('click', () => {
+  if (autoplay && live()) pauseDemo();
+});
 
 function resumeDemo() {
   autoPaused = false;
@@ -490,7 +517,8 @@ const howTo = new HowToPlay(document.querySelector<HTMLDivElement>('#howto')!, s
   onBack: () => closeHowTo(),
   onFly: () => {
     howTo.hide();
-    startGame();
+    if (canFly()) startGame();
+    else titleScreen.show(); // which says why not
   },
 });
 function closeHowTo() {
@@ -520,7 +548,10 @@ const panel = new SettingsPanel(overlay, settings, debug, {
     else input.requestLock();
   },
   onQuit: enterTitle,
-  onChange: () => saveSettings(settings),
+  onChange: () => {
+    applyCalm();
+    saveSettings(settings);
+  },
   onGuide: showGuide,
   onJumpToWave: (wave) => {
     jumpToWave(enemies, wave);

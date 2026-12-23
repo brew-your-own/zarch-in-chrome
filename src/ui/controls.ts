@@ -42,3 +42,6 @@ export function controlsHelp(controls: ControlSettings): string {
 
 /** Says the game is made for a mouse, as the title screen and how to play show it. */
 export const MOUSE_NOTE = 'Made for a mouse, like the original.';
+
+/** Shown on the title screen in place of the controls where the craft can't be flown (see `canFly`). */
+export const NO_MOUSE_NOTE = 'Flying needs a computer with a mouse or trackpad. Here, press Demo to watch the computer play.';

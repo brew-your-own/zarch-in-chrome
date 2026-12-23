@@ -1,4 +1,5 @@
 import { DEFAULT_SOUND, type SoundSettings } from './audio/sound';
+import { prefersReducedMotion } from './device';
 import { DEFAULT_CONTROLS, type ControlSettings } from './input';
 import { DEFAULT_CAMERA, type CameraSettings } from './render/cameraRig';
 import { DEFAULT_SHIP, type ShipSettings } from './render/craftView';
@@ -66,7 +67,8 @@ export function defaultSettings(): Settings {
     sound: { ...DEFAULT_SOUND },
     controls: { ...DEFAULT_CONTROLS },
     ship: { ...DEFAULT_SHIP },
-    display: { ...DEFAULT_DISPLAY },
+    // Reduced motion starts out as the system has it.
+    display: { ...DEFAULT_DISPLAY, calm: prefersReducedMotion() },
     mapId: DEFAULT_MAP_ID,
   };
 }

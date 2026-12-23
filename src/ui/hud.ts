@@ -38,9 +38,11 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, pa
 export interface DisplaySettings {
   /** Show the frame rate. */
   fps: boolean;
+  /** Reduced motion: no camera shake, lean or swoop, no full-screen flash and no blinking text. */
+  calm: boolean;
 }
 
-export const DEFAULT_DISPLAY: DisplaySettings = { fps: false };
+export const DEFAULT_DISPLAY: DisplaySettings = { fps: false, calm: false };
 
 export class Hud {
   private readonly fuelFill: HTMLDivElement;
