@@ -55,4 +55,4 @@ npm test         # Vitest
 npm run build    # type-check and build to dist/
 ```
 
-Every push to `main` is tested, built and deployed to GitHub Pages by `.github/workflows/deploy.yml`.
+Every `v*` tag pushed is tested, built and deployed to GitHub Pages by `.github/workflows/deploy.yml`.

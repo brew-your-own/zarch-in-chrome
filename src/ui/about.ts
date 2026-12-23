@@ -56,7 +56,7 @@ const TECH = [
   'Web Audio for all the sound and music, made on the fly: there are no sound files',
   'Vite to build, Vitest for the tests',
   'Claude Code (Claude Opus 5.5) to write it, from the prompts in PROMPTS.md',
-  'GitHub Pages to publish it, on every push',
+  'GitHub Pages to publish it, on every version tag',
 ];
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
