@@ -14,18 +14,29 @@ describe('best score', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('starts at 0 and only records improvements', () => {
-    expect(loadBest()).toBe(0);
-    expect(recordScore(300)).toBe(true);
-    expect(recordScore(200)).toBe(false);
-    expect(recordScore(300)).toBe(false);
-    expect(loadBest()).toBe(300);
+    expect(loadBest('valleys')).toBe(0);
+    expect(recordScore('valleys', 300)).toBe(true);
+    expect(recordScore('valleys', 200)).toBe(false);
+    expect(recordScore('valleys', 300)).toBe(false);
+    expect(loadBest('valleys')).toBe(300);
+  });
+
+  it('keeps a best for each map', () => {
+    recordScore('valleys', 300);
+    expect(loadBest('highlands')).toBe(0);
+    expect(recordScore('highlands', 100)).toBe(true);
+    expect(loadBest('valleys')).toBe(300);
+    expect(loadBest('highlands')).toBe(100);
   });
 
   it('ignores junk and survives missing storage', () => {
-    store.set('zarch.best.v1', 'lots');
-    expect(loadBest()).toBe(0);
+    for (const junk of ['lots', '7', '[]', 'null', '{"valleys":"lots"}']) {
+      store.set('zarch.best.v2', junk);
+      expect(loadBest('valleys')).toBe(0);
+    }
+    expect(recordScore('valleys', 50)).toBe(true);
     vi.stubGlobal('localStorage', undefined);
-    expect(loadBest()).toBe(0);
-    expect(() => recordScore(100)).not.toThrow();
+    expect(loadBest('valleys')).toBe(0);
+    expect(() => recordScore('valleys', 100)).not.toThrow();
   });
 });

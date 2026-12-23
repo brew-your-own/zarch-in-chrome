@@ -1,4 +1,5 @@
 import { formatTime } from '../sim/race';
+import { UNRANKED_NOTE, type Unranked } from './gameOver';
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
@@ -13,6 +14,8 @@ export interface RaceResultStats {
   previous: { time: number; who: string } | null;
   /** Whether this run is the new best on the map. */
   record: boolean;
+  /** Set when the run can't be a record. */
+  unranked: Unranked | null;
   crashes: number;
   mapName: string;
 }
@@ -39,11 +42,12 @@ export class RaceResultScreen {
     root.append(panel);
   }
 
-  show({ time, previous, record, crashes, mapName }: RaceResultStats): void {
+  show({ time, previous, record, unranked, crashes, mapName }: RaceResultStats): void {
     this.heading.textContent = mapName.toUpperCase();
     this.time.textContent = formatTime(time);
     this.verdict.classList.toggle('new', record);
-    if (!previous) this.verdict.textContent = 'FIRST RUN: THE TIME TO BEAT';
+    if (unranked) this.verdict.textContent = UNRANKED_NOTE[unranked];
+    else if (!previous) this.verdict.textContent = 'FIRST RUN: THE TIME TO BEAT';
     else if (record) this.verdict.textContent = `NEW RECORD! ${(previous.time - time).toFixed(2)} s faster than ${previous.who === 'PAR' ? 'par' : 'your best'}`;
     else this.verdict.textContent = `${(time - previous.time).toFixed(2)} s behind ${previous.who === 'PAR' ? 'par' : 'your best'} (${formatTime(previous.time)})`;
     const row = (label: string, value: string) => {

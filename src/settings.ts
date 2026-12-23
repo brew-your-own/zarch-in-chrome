@@ -30,6 +30,28 @@ export interface Settings {
   mapId: string;
 }
 
+/** Whether every value matches its default, give or take the rounding of a slider that shows other units. */
+function matches<T extends object>(values: T, defaults: Readonly<T>): boolean {
+  return (Object.keys(defaults) as (keyof T)[]).every((key) => {
+    const a = values[key];
+    const b = defaults[key];
+    return typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(b)) : a === b;
+  });
+}
+
+/** Whether the craft flies as it does by default: what a race record needs. */
+export function standardPhysics(settings: Settings): boolean {
+  return matches(settings.physics, DEFAULT_PHYSICS);
+}
+
+/**
+ * Whether the game is played by the default rules (physics, enemies and weapons), so that its
+ * score can be compared with others. Looks, sound, controls and auto-refuel don't matter.
+ */
+export function standardRules(settings: Settings): boolean {
+  return standardPhysics(settings) && matches(settings.enemies, DEFAULT_ENEMIES) && matches(settings.weapons, DEFAULT_WEAPONS);
+}
+
 const STORAGE_KEY = 'zarch.settings.v1';
 
 export function defaultSettings(): Settings {

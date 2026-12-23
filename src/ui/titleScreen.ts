@@ -38,7 +38,7 @@ export interface TitleHandlers {
 /**
  * The title screen's DOM, laid over the attract mode: the mouse or trackpad switch and that
  * scheme's controls, lit as the demo pilot uses them, the Fly, Demo, How to play, Settings and
- * Guide buttons, the best score and the map to play.
+ * Guide buttons, the map to play and the best score on it.
  */
 export class TitleScreen {
   private readonly chips = new Map<ControlId, { node: HTMLElement; glow: number }>();
@@ -157,7 +157,7 @@ export class TitleScreen {
       }),
     );
     for (const { button, trackpad } of this.schemeButtons) button.classList.toggle('selected', trackpad === this.controls.trackpad);
-    const best = loadBest();
+    const best = loadBest(this.mapId());
     this.best.textContent = best > 0 ? `BEST ${best}` : '';
     this.mapName.textContent = findMap(this.mapId()).name;
   }

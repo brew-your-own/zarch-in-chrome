@@ -17,7 +17,7 @@ import { SeederView } from './render/seederView';
 import { SkyView } from './render/skyView';
 import { BASE_PATCH, patch as drawnPatch, setViewRange, TerrainView } from './render/terrainView';
 import { TreeView } from './render/treeView';
-import { loadSettings, saveSettings } from './settings';
+import { loadSettings, saveSettings, standardPhysics, standardRules } from './settings';
 import { createAutopilot, stepAutopilot, toggleAutopilot } from './sim/autopilot';
 import { createCannon, stepCannon } from './sim/cannon';
 import { spawnCraft, stepCraft } from './sim/craft';
@@ -30,7 +30,7 @@ import type { Terrain } from './sim/terrain';
 import { buildTitleMap, lettersInfected, type TitleMap } from './sim/titleMap';
 import { FieldGuide } from './ui/fieldGuide';
 import { HowToPlay, howToPlaySeen } from './ui/howToPlay';
-import { GameOverScreen, recordScore, type GameOverStats } from './ui/gameOver';
+import { GameOverScreen, recordScore, type GameOverStats, type Unranked } from './ui/gameOver';
 import { ComboMeter } from './ui/comboMeter';
 import { GateView } from './render/gateView';
 import { GhostView } from './render/ghostView';
@@ -117,10 +117,14 @@ let fps = 60;
 let simTime = 0;
 /**
  * Testing aids from the panel's Debug section. Never saved, so they are off on every page
- * load. A game that used one, or the wave jump, doesn't count for the best score.
+ * load. A game that used one, or the wave jump, can't set a record.
  */
 const debug: DebugAids = { invulnerable: false, infiniteFuel: false };
-let debugUsed = false;
+/**
+ * Why this game or race can't set a record, or null while it can. Checked when a game starts and
+ * on every step, so a rule changed and put back still counts against it.
+ */
+let unranked: Unranked | null = null;
 /**
  * Demo mode: a real game on the chosen map, flown by the demo pilot (`GAME_REACH`), with no
  * pointer lock. Esc pauses it with the settings panel (`autoPaused`). It never counts for the
@@ -360,6 +364,8 @@ function beginRace(mapId: string) {
   const preset = findMap(mapId);
   const course = buildCourse(terrain, preset.seed);
   race = createRace(course);
+  // A race has no enemies or weapons, so only the physics has to be standard.
+  unranked = standardPhysics(settings) ? null : 'rules';
   // The run to beat is the faster of the player's best and the computer's.
   // Par depends on the physics too, so a retuned craft gets a fresh one.
   const parKey = `${preset.id} ${JSON.stringify(physics)}`;
@@ -391,14 +397,15 @@ function finishRace(time: number) {
   if (!race) return;
   raceDone = true;
   const previous = raceBest;
-  const record = !previous || time < previous.time;
-  // A run with a debug aid is shown but never kept.
-  if (!debugUsed) saveRecord(settings.mapId, { time, splits: race.splits, ghost: race.ghost });
-  if (record && !debugUsed) raceBest = { time, splits: [...race.splits], ghost: race.ghost, who: 'YOU' };
+  const record = !unranked && (!previous || time < previous.time);
+  // A run with a debug aid or changed physics is shown but never kept.
+  if (!unranked) saveRecord(settings.mapId, { time, splits: race.splits, ghost: race.ghost });
+  if (record) raceBest = { time, splits: [...race.splits], ghost: race.ghost, who: 'YOU' };
   raceResult.show({
     time,
     previous: previous && { time: previous.time, who: previous.who },
     record,
+    unranked,
     crashes: race.crashes,
     mapName: findMap(settings.mapId).name,
   });
@@ -444,22 +451,19 @@ function newGame(mapId: string) {
   resetMotion();
   scorePopups.clear();
   gameOver = null;
-  debugUsed = false;
+  // The pilot's score isn't the player's. Lives are dealt out here, so the rules are checked here too.
+  unranked = autoplay ? 'demo' : standardRules(settings) ? null : 'rules';
   autoPaused = false;
   race = null;
   raceBest = null;
   raceDone = false;
-  if (autoplay) {
-    Object.assign(demo, newDemo());
-    debugUsed = true; // the pilot's score isn't the player's
-  }
+  if (autoplay) Object.assign(demo, newDemo());
   demoBadge.classList.toggle('hidden', !autoplay);
 }
 
 function endGame(reason: GameOverStats['reason']) {
-  const stats = { reason, score: enemies.score, wave: enemies.wave, infected: terrain.infectedFraction(), bestChain: enemies.combo.best };
-  // A game helped along by the debug aids doesn't count for the best score.
-  gameOver = { stats, newBest: !debugUsed && recordScore(stats.score) };
+  const stats: GameOverStats = { reason, score: enemies.score, wave: enemies.wave, infected: terrain.infectedFraction(), bestChain: enemies.combo.best, mapId: settings.mapId, unranked };
+  gameOver = { stats, newBest: !unranked && recordScore(settings.mapId, stats.score) };
   gameOverScreen.show(gameOver.stats, gameOver.newBest);
   document.exitPointerLock();
 }
@@ -520,7 +524,7 @@ const panel = new SettingsPanel(overlay, settings, debug, {
   onGuide: showGuide,
   onJumpToWave: (wave) => {
     jumpToWave(enemies, wave);
-    debugUsed = true;
+    unranked ??= 'debug';
     showPanel();
   },
   onMapChange: (mapId) => {
@@ -597,7 +601,7 @@ if (import.meta.env.DEV) {
   Object.assign(window, {
     zarch: {
       craft, cannon, autopilot, arsenal, enemies, input, settings, sound, demo,
-      get mode() { return mode; }, get lives() { return lives; }, get terrain() { return terrain; }, get gameOver() { return gameOver; }, get race() { return race; },
+      get mode() { return mode; }, get lives() { return lives; }, get terrain() { return terrain; }, get gameOver() { return gameOver; }, get race() { return race; }, get unranked() { return unranked; },
     },
   });
 }
@@ -846,7 +850,8 @@ function frame(now: number) {
       } else {
         craft.invulnerable = debug.invulnerable;
         if (debug.infiniteFuel) craft.fuel = physics.maxFuel;
-        if (debug.invulnerable || debug.infiniteFuel) debugUsed = true;
+        if (debug.invulnerable || debug.infiniteFuel) unranked ??= 'debug';
+        else if (!(race ? standardPhysics(settings) : standardRules(settings))) unranked ??= 'rules';
         input.steer(STEP, settings.controls, craft);
         // Mouse movement is ignored while landed, so every liftoff starts from a centred aim.
         if (craft.status === 'landed') input.centre();

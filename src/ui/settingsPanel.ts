@@ -124,6 +124,9 @@ const COLOUR_SLIDERS: SliderSpec<Settings['colours']>[] = [
   { key: 'patches', label: 'Ground patches', min: 0, max: 100, step: 1, unit: '%', scale: 100 },
 ];
 
+/** Shown with the settings that `standardRules` checks. */
+const RANKED_NOTE = 'Best scores need the default physics, cannon, enemies, weapons and game rules; race records need the default physics and cannon.';
+
 /** Testing aids, toggled in the Debug section while paused. Not part of the saved settings. */
 export interface DebugAids {
   /** Nothing wrecks the craft. */
@@ -240,7 +243,7 @@ export class SettingsPanel {
 
     // Rules: what the game throws at you, and what you fight back with.
     const game = this.fold('Game', GAME_SLIDERS.map((spec) => this.slider(settings.enemies, spec)));
-    game.append(el('p', 'note', 'Lives apply from the next game. Each wave after the first is harder by the ramp, up to the cap. Hover low over an infected building to save it; 0% buildings lost never ends the game.'));
+    game.append(el('p', 'note', 'Lives apply from the next game. Each wave after the first is harder by the ramp, up to the cap. Hover low over an infected building to save it; 0% buildings lost never ends the game.'), el('p', 'note', RANKED_NOTE));
     const enemies = this.fold('Enemies', ENEMY_SLIDERS.map((spec) => this.slider(settings.enemies, spec)));
     enemies.append(el('p', 'note', 'A seeder left alive too long mutates and dives at you (0 turns it off). Bombers lay the virus in lines and take three hits.'));
     const weapons = this.fold('Weapons', WEAPON_SLIDERS.map((spec) => this.slider(settings.weapons, spec)));
@@ -249,7 +252,7 @@ export class SettingsPanel {
 
     // Flight: how the craft handles, and how you fly it.
     const physics = this.fold('Physics', PHYSICS_SLIDERS.map((spec) => this.slider(settings.physics, spec)));
-    physics.append(this.ratio);
+    physics.append(this.ratio, el('p', 'note', RANKED_NOTE));
     const cannon = this.fold('Cannon', CANNON_SLIDERS.map((spec) => this.slider(settings.physics, spec)));
     const assists = this.fold('Assists', [
       this.toggle(settings.autopilot, 'enabled', 'Auto-refuel [R]', 'Once per wave, flies you back to the pad and lands.'),
@@ -314,7 +317,7 @@ export class SettingsPanel {
       el('p', 'note', 'Clears the enemies and starts that wave as you resume. The land, buildings and score stay as they are.'),
       this.toggle(debug, 'invulnerable', 'Invulnerable', 'Nothing wrecks the craft: enemies, shots, trees, hard landings.', false),
       this.toggle(debug, 'infiniteFuel', 'Infinite fuel', 'The tank stays full, whatever burns it or bites it.', false),
-      el('p', 'note', 'These aren\'t saved, and a game that uses any of them doesn\'t count for the best score.'),
+      el('p', 'note', 'These aren\'t saved, and a game that uses any of them can\'t set a best score or race record.'),
     );
 
     this.page('about', 'About', ...aboutPage());

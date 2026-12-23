@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_PLUME } from './render/exhaustView';
-import { defaultSettings, loadSettings, saveSettings } from './settings';
+import { defaultSettings, loadSettings, saveSettings, standardPhysics, standardRules } from './settings';
 import { DEFAULT_PHYSICS } from './sim/craft';
 import { DEFAULT_MAP_ID } from './sim/maps';
 
@@ -46,5 +46,36 @@ describe('settings', () => {
     vi.stubGlobal('localStorage', undefined);
     expect(loadSettings()).toEqual(defaultSettings());
     expect(() => saveSettings(defaultSettings())).not.toThrow();
+  });
+});
+
+describe('standard rules', () => {
+  it('holds for the defaults, whatever the looks, sound and controls', () => {
+    const s = defaultSettings();
+    s.colours.autumn = 1;
+    s.sound.volume = 0;
+    s.camera.distance = 12;
+    s.controls.trackpad = true;
+    s.autopilot.enabled = false;
+    s.mapId = 'highlands';
+    expect(standardRules(s)).toBe(true);
+    expect(standardPhysics(s)).toBe(true);
+  });
+
+  it('fails when any physics, enemy or weapon value changes', () => {
+    for (const group of ['physics', 'enemies', 'weapons'] as const) {
+      for (const key of Object.keys(defaultSettings()[group])) {
+        const s = defaultSettings();
+        (s[group] as unknown as Record<string, number>)[key]! += 0.01;
+        expect(standardRules(s), `${group}.${key}`).toBe(false);
+        expect(standardPhysics(s), `${group}.${key}`).toBe(group !== 'physics');
+      }
+    }
+  });
+
+  it('forgives the rounding of a slider moved and put back', () => {
+    const s = defaultSettings();
+    s.physics.maxTilt = 90 / (180 / Math.PI) + 1e-12;
+    expect(standardRules(s)).toBe(true);
   });
 });
